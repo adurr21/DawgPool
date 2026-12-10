@@ -113,10 +113,15 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
 
         if (mode.equals("accepted") || mode.equals("completed")) {
             holder.roleText.setVisibility(View.VISIBLE);
-            if (ride.postedBy.equals(currentUser.getUid())) {
-                holder.roleText.setText("Your Role: Driver");
-            } else if (ride.acceptedBy != null && ride.acceptedBy.equals(currentUser.getUid())) {
-                holder.roleText.setText("Your Role: Rider");
+            // For an "offer" the poster is the driver and the accepter is the rider;
+            // for a "request" the poster is the rider and the accepter is the driver.
+            boolean posterIsDriver = "offer".equals(ride.type);
+            boolean iAmPoster = ride.postedBy.equals(currentUser.getUid());
+            boolean iAmAccepter = ride.acceptedBy != null && ride.acceptedBy.equals(currentUser.getUid());
+            if (iAmPoster) {
+                holder.roleText.setText("Your Role: " + (posterIsDriver ? "Driver" : "Rider"));
+            } else if (iAmAccepter) {
+                holder.roleText.setText("Your Role: " + (posterIsDriver ? "Rider" : "Driver"));
             } else {
                 // should not happen
                 holder.roleText.setText("Your Role: Unknown");
