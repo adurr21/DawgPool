@@ -198,6 +198,14 @@ public class CreateRideFragment extends Fragment {
                 return;
             }
 
+            // Don't allow scheduling a ride in the past. The date/time pickers default
+            // to "now", so a user who opens a picker and confirms without changing
+            // anything would otherwise save a datetime that has already elapsed.
+            if (rideDateTime.getTimeInMillis() <= System.currentTimeMillis()) {
+                Toast.makeText(getContext(), "Please choose a future date and time.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             String rid = (rideToEdit != null) ? rideToEdit.getRid() : dbReference.child("rides").push().getKey();
             String rideType = mCreateStatus.equals("rider") ? "request" : "offer";
 
