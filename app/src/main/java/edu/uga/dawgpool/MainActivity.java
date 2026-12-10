@@ -51,8 +51,10 @@ public class MainActivity extends AppCompatActivity {
 
         user = FirebaseAuth.getInstance().getCurrentUser();
         if (user != null) {
+            // Log only the non-PII uid for debugging. The user's email is PII and must
+            // not be written to logcat, where it is readable via ADB (and by other apps
+            // on older Android versions).
             Log.d(LOG_TAG, "Main Activity onCreate - Current FirebaseUser UID: " + user.getUid());
-            Log.d(LOG_TAG, "Main Activity onCreate - Current FirebaseUser email: " + user.getEmail());
         } else {
             Log.d(LOG_TAG, "Main Activity onCreate - Current User was NOT found");
         }
