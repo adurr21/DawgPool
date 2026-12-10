@@ -14,8 +14,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -211,43 +215,67 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
                 holder.acceptButton.setOnClickListener(v -> {
                     String currentUid = FirebaseAuth.getInstance().getCurrentUser().getUid();
                     String currentEmail = FirebaseAuth.getInstance().getCurrentUser().getEmail();
-                    String postedByUid = ride.postedBy;
+                    DatabaseReference rideRef = FirebaseDatabase.getInstance().getReference("rides")
+                            .child(ride.getRid());
 
-                    if (ride.type.equals("offer")) {
-                        FirebaseDatabase.getInstance().getReference("users")
-                                .child(postedByUid)
-                                .child("email")
-                                .get()
-                                .addOnSuccessListener(snapshot -> {
-                                    String driverEmail = snapshot.getValue(String.class);
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("status").setValue("accepted");
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("acceptedBy").setValue(currentUid);
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("riderEmail").setValue(currentEmail);
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("driverEmail").setValue(driverEmail);
+                    // Claim the ride atomically. The previous implementation issued four
+                    // independent setValue calls (status, acceptedBy, riderEmail, driverEmail)
+                    // with no check that the ride was still open. Two users tapping Accept on
+                    // the same ride, or a stale list, could interleave those writes and leave
+                    // the ride inconsistent (e.g. acceptedBy from one user and riderEmail from
+                    // another), or let a ride be "accepted" twice. A transaction makes the
+                    // claim conditional on status == "open" and applies all fields as a single
+                    // atomic update.
+                    rideRef.runTransaction(new Transaction.Handler() {
+                        @Override
+                        public Transaction.Result doTransaction(MutableData mutableData) {
+                            Ride r = mutableData.getValue(Ride.class);
+                            if (r == null) {
+                                return Transaction.success(mutableData);
+                            }
+                            if (!"open".equals(r.status)) {
+                                return Transaction.abort();
+                            }
+                            if (currentUid.equals(r.postedBy)) {
+                                // Cannot accept your own ride.
+                                return Transaction.abort();
+                            }
+                            mutableData.child("status").setValue("accepted");
+                            mutableData.child("acceptedBy").setValue(currentUid);
+                            // The accepter is the rider for an offer and the driver for a request.
+                            String myEmailField = "offer".equals(r.type) ? "riderEmail" : "driverEmail";
+                            mutableData.child(myEmailField).setValue(currentEmail);
+                            return Transaction.success(mutableData);
+                        }
 
-                                    Toast.makeText(v.getContext(), "Ride accepted", Toast.LENGTH_SHORT).show();
-                                    rides.remove(position);
-                                    notifyItemRemoved(position);
-                                    notifyItemRangeChanged(position, rides.size());
-                                });
-                    } else {
-                        FirebaseDatabase.getInstance().getReference("users")
-                                .child(postedByUid)
-                                .child("email")
-                                .get()
-                                .addOnSuccessListener(snapshot -> {
-                                    String riderEmail = snapshot.getValue(String.class);
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("status").setValue("accepted");
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("acceptedBy").setValue(currentUid);
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("driverEmail").setValue(currentEmail);
-                                    FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("riderEmail").setValue(riderEmail);
-
-                                    Toast.makeText(v.getContext(), "Ride accepted", Toast.LENGTH_SHORT).show();
-                                    rides.remove(position);
-                                    notifyItemRemoved(position);
-                                    notifyItemRangeChanged(position, rides.size());
-                                });
-                    }
+                        @Override
+                        public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
+                            if (error != null || !committed) {
+                                Toast.makeText(v.getContext(), "Ride is no longer available.",
+                                        Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            // Backfill the counterparty (poster's) email from their profile, since
+                            // the transaction only had the accepter's email available.
+                            FirebaseDatabase.getInstance().getReference("users")
+                                    .child(ride.postedBy).child("email").get()
+                                    .addOnSuccessListener(snapshot -> {
+                                        String posterEmail = snapshot.getValue(String.class);
+                                        String posterEmailField = "offer".equals(ride.type)
+                                                ? "driverEmail" : "riderEmail";
+                                        FirebaseDatabase.getInstance().getReference("rides")
+                                                .child(ride.getRid()).child(posterEmailField)
+                                                .setValue(posterEmail);
+                                    });
+                            Toast.makeText(v.getContext(), "Ride accepted", Toast.LENGTH_SHORT).show();
+                            int pos = holder.getAdapterPosition();
+                            if (pos != RecyclerView.NO_POSITION) {
+                                rides.remove(pos);
+                                notifyItemRemoved(pos);
+                                notifyItemRangeChanged(pos, rides.size());
+                            }
+                        }
+                    });
                 });
             }
         }
