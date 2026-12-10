@@ -91,14 +91,12 @@ public class RegisterFragment extends Fragment {
                         } else {
                             Exception e = task.getException();
                             Log.e("RegisterFragment", "Registration error", e);
-                            String errorMsg = "Registration failed.";
-                            if (e != null && e.getMessage() != null) {
-                                String msg = e.getMessage();
-                                if (msg.contains("The email address is already in use")) {
-                                    errorMsg = "That email is already registered.";
-                                }
-                            }
-                            Toast.makeText(getContext(), errorMsg, Toast.LENGTH_SHORT).show();
+                            // Use a single generic message for all registration failures so the
+                            // response does not reveal whether a given email is already registered
+                            // (user enumeration via the registration endpoint).
+                            Toast.makeText(getContext(),
+                                    "Registration failed. Please try again, or log in if you already have an account.",
+                                    Toast.LENGTH_LONG).show();
                         }
                     });
         });
