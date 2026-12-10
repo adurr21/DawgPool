@@ -42,4 +42,15 @@ public class Ride implements Serializable {
     public String getRid() {
         return rid;
     }
+
+    /**
+     * Sets the ride id. The Firebase Realtime Database SDK does not populate
+     * private fields without a setter during deserialization, so {@code rid}
+     * would otherwise be left {@code null} after {@code getValue(Ride.class)}.
+     * Callers that load rides from the database should set this from the
+     * snapshot key (e.g. {@code ride.setRid(rideSnap.getKey())}).
+     */
+    public void setRid(String rid) {
+        this.rid = rid;
+    }
 }
