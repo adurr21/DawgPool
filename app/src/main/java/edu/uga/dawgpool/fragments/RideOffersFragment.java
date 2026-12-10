@@ -85,6 +85,7 @@ public class RideOffersFragment extends Fragment {
                     Ride ride = rideSnap.getValue(Ride.class);
                     // load open offers only (not accepted or completed)
                     if (ride != null && "offer".equals(ride.type) && "open".equals(ride.status)) {
+                        ride.setRid(rideSnap.getKey());
                         rideList.add(ride);
                     }
                 }

@@ -112,6 +112,7 @@ public class AcceptedRidesFragment extends Fragment {
                     Ride ride = rideSnapshot.getValue(Ride.class);
                     if (ride != null) {
                         if (uid.equals(ride.postedBy) || uid.equals(ride.acceptedBy)) {
+                            ride.setRid(rideSnapshot.getKey());
                             Log.d(MainActivity.LOG_TAG, "loadAcceptedRides: Adding this ride to the rideList");
                             freshList.add(ride);
                         }
