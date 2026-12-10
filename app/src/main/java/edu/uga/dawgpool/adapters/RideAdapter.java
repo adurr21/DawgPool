@@ -62,16 +62,23 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
     private void finalizeRide(Ride ride) {
         DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
 
+        // Determine who the rider and driver are. For an "offer" the poster is the
+        // driver and the accepter is the rider; for a "request" the poster is the
+        // rider and the accepter is the driver. Ride points always flow rider -> driver.
+        boolean posterIsDriver = "offer".equals(ride.type);
+        String riderUid = posterIsDriver ? ride.acceptedBy : ride.postedBy;
+        String driverUid = posterIsDriver ? ride.postedBy : ride.acceptedBy;
+
         // Fetch rider and driver points first
-        usersRef.child(ride.acceptedBy).child("ridePoints").get().addOnSuccessListener(riderSnap -> {
-            usersRef.child(ride.postedBy).child("ridePoints").get().addOnSuccessListener(driverSnap -> {
+        usersRef.child(riderUid).child("ridePoints").get().addOnSuccessListener(riderSnap -> {
+            usersRef.child(driverUid).child("ridePoints").get().addOnSuccessListener(driverSnap -> {
                 int riderPoints = riderSnap.getValue(Integer.class);
                 int driverPoints = driverSnap.getValue(Integer.class);
 
                 int cost = ride.points;
 
-                usersRef.child(ride.acceptedBy).child("ridePoints").setValue(riderPoints - cost);
-                usersRef.child(ride.postedBy).child("ridePoints").setValue(driverPoints + cost);
+                usersRef.child(riderUid).child("ridePoints").setValue(riderPoints - cost);
+                usersRef.child(driverUid).child("ridePoints").setValue(driverPoints + cost);
 
                 // Set ride to completed
                 FirebaseDatabase.getInstance().getReference("rides")
