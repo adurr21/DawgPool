@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString()"
+        },
+        "email": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString()"
+        },
+        "ridePoints": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "rides": {
+      "$rid": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "postedBy": {
+          ".validate": "newData.isString() && (!data.exists() ? newData.val() === auth.uid : newData.val() === data.val())"
+        },
+        "type": {
+          ".validate": "newData.isString() && newData.val().matches('^(offer|request)$')"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches('^(open|accepted|completed)$')"
+        },
+        "points": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() === data.val())"
+        },
+        "datetime": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}
