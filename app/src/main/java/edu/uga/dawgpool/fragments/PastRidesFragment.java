@@ -114,12 +114,11 @@ public class PastRidesFragment extends Fragment {
                             Log.d(MainActivity.LOG_TAG, "loadPastRides: Adding this ride to the rideList");
                             freshList.add(ride);
                         }
+                        String postedBy = ride.postedBy;
+                        String acceptedBy = ride.acceptedBy;
+                        Log.d(MainActivity.LOG_TAG, "loadPastRides: postedBy: " + postedBy);
+                        Log.d(MainActivity.LOG_TAG, "loadPastRides: acceptedBy: " + acceptedBy);
                     }
-                    String postedBy = ride.postedBy;
-                    String acceptedBy = ride.acceptedBy;
-                    Log.d(MainActivity.LOG_TAG, "loadPastRides: postedBy: " + postedBy);
-                    Log.d(MainActivity.LOG_TAG, "loadPastRides: acceptedBy: " + acceptedBy);
-
                 }
 
                 Collections.sort(freshList, Comparator.comparingLong(r -> r.datetime));
