@@ -71,6 +71,12 @@ public class RegisterFragment extends Fragment {
                 Toast.makeText(getContext(), "Please enter a valid email address.", Toast.LENGTH_SHORT).show();
                 return;
             }
+            // Firebase Auth requires passwords to be at least 6 characters; validating
+            // here avoids an opaque "Registration failed." toast from the SDK.
+            if (password.length() < 6) {
+                Toast.makeText(getContext(), "Password must be at least 6 characters.", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             mAuth.createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener(task -> {
