@@ -44,6 +44,8 @@ public class AcceptedRidesFragment extends Fragment {
     private List<Ride> rideList = new ArrayList<>();
     private DatabaseReference dbRef;
     private FirebaseUser user;
+    private Query acceptedRidesQuery;
+    private ValueEventListener acceptedRidesListener;
 
     public AcceptedRidesFragment() {
         // Required empty public constructor
@@ -96,14 +98,14 @@ public class AcceptedRidesFragment extends Fragment {
      * is either the rider or the driver of the ride.
      */
     private void loadAcceptedRides() {
-        Query query = dbRef.orderByChild("status").equalTo("accepted");
+        acceptedRidesQuery = dbRef.orderByChild("status").equalTo("accepted");
 
         user = FirebaseAuth.getInstance().getCurrentUser();
         String uid = user.getUid();
 
         Log.d(MainActivity.LOG_TAG, "loadAcceptedRides: Current user uid: " + uid);
 
-        query.addValueEventListener(new ValueEventListener() {
+        acceptedRidesListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 // Fresh list so we aren't sharing the list with the other fragments
@@ -135,6 +137,18 @@ public class AcceptedRidesFragment extends Fragment {
                 Log.e(MainActivity.LOG_TAG, "AcceptedRidesFragment - loadAcceptedRides Error: " + error.getDetails());
                 Toast.makeText(getContext(), "Failed to load accepted rides.", Toast.LENGTH_SHORT).show();
             }
-        });
+        };
+        acceptedRidesQuery.addValueEventListener(acceptedRidesListener);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        // Remove the live listener so it does not keep firing (and retain the
+        // fragment/activity) after the view is destroyed.
+        if (acceptedRidesQuery != null && acceptedRidesListener != null) {
+            acceptedRidesQuery.removeEventListener(acceptedRidesListener);
+            acceptedRidesListener = null;
+        }
     }
 }
