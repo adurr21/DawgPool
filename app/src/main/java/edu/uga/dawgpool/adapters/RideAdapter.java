@@ -147,9 +147,11 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
                         .removeValue()
                         .addOnSuccessListener(aVoid -> {
                             Toast.makeText(v.getContext(), "Ride deleted", Toast.LENGTH_SHORT).show();
-                            rides.remove(position); // remove from list
-                            notifyItemRemoved(position);
-                            notifyItemRangeChanged(position, rides.size());
+                            int adapterPosition = holder.getAdapterPosition();
+                            if (adapterPosition == RecyclerView.NO_POSITION) return;
+                            rides.remove(adapterPosition); // remove from list
+                            notifyItemRemoved(adapterPosition);
+                            notifyItemRangeChanged(adapterPosition, rides.size());
                         })
                         .addOnFailureListener(e ->
                                 Toast.makeText(v.getContext(), "Failed to delete ride", Toast.LENGTH_SHORT).show());
@@ -188,16 +190,18 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
                                 } else {
                                     ride.confirmedByRider = true;
                                 }
-                                notifyItemChanged(position);
+                                int adapterPosition = holder.getAdapterPosition();
+                                if (adapterPosition == RecyclerView.NO_POSITION) return;
+                                notifyItemChanged(adapterPosition);
 
                                 // If both confirmed, finalize ride
                                 if (ride.confirmedByDriver && ride.confirmedByRider) {
                                     finalizeRide(ride);
 
                                     // remove from adapter - may not need we will see
-                                    rides.remove(position);
-                                    notifyItemRemoved(position);
-                                    notifyItemRangeChanged(position, rides.size());
+                                    rides.remove(adapterPosition);
+                                    notifyItemRemoved(adapterPosition);
+                                    notifyItemRangeChanged(adapterPosition, rides.size());
                                 }
                             });
                 });
@@ -226,9 +230,11 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
                                     FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("driverEmail").setValue(driverEmail);
 
                                     Toast.makeText(v.getContext(), "Ride accepted", Toast.LENGTH_SHORT).show();
-                                    rides.remove(position);
-                                    notifyItemRemoved(position);
-                                    notifyItemRangeChanged(position, rides.size());
+                                    int adapterPosition = holder.getAdapterPosition();
+                                    if (adapterPosition == RecyclerView.NO_POSITION) return;
+                                    rides.remove(adapterPosition);
+                                    notifyItemRemoved(adapterPosition);
+                                    notifyItemRangeChanged(adapterPosition, rides.size());
                                 });
                     } else {
                         FirebaseDatabase.getInstance().getReference("users")
@@ -243,9 +249,11 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
                                     FirebaseDatabase.getInstance().getReference("rides").child(ride.getRid()).child("riderEmail").setValue(riderEmail);
 
                                     Toast.makeText(v.getContext(), "Ride accepted", Toast.LENGTH_SHORT).show();
-                                    rides.remove(position);
-                                    notifyItemRemoved(position);
-                                    notifyItemRangeChanged(position, rides.size());
+                                    int adapterPosition = holder.getAdapterPosition();
+                                    if (adapterPosition == RecyclerView.NO_POSITION) return;
+                                    rides.remove(adapterPosition);
+                                    notifyItemRemoved(adapterPosition);
+                                    notifyItemRangeChanged(adapterPosition, rides.size());
                                 });
                     }
                 });
