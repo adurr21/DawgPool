@@ -6,8 +6,7 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- Exclude shared preferences, where Firebase Auth persists the user's
+         credential token, so it cannot be extracted via Auto Backup. -->
+    <exclude domain="sharedpref" path="."/>
 </full-backup-content>
