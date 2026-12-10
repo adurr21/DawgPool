@@ -62,26 +62,46 @@ public class RideAdapter extends RecyclerView.Adapter<RideAdapter.RideViewHolder
     private void finalizeRide(Ride ride) {
         DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
 
+        if (ride.acceptedBy == null || ride.postedBy == null) {
+            Log.e("DawgPool", "finalizeRide: cannot finalize ride with missing acceptedBy/postedBy: " + ride.getRid());
+            Toast.makeText(activity, "Could not complete ride: missing rider/driver.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         // Fetch rider and driver points first
-        usersRef.child(ride.acceptedBy).child("ridePoints").get().addOnSuccessListener(riderSnap -> {
-            usersRef.child(ride.postedBy).child("ridePoints").get().addOnSuccessListener(driverSnap -> {
-                int riderPoints = riderSnap.getValue(Integer.class);
-                int driverPoints = driverSnap.getValue(Integer.class);
+        usersRef.child(ride.acceptedBy).child("ridePoints").get()
+                .addOnSuccessListener(riderSnap -> {
+                    usersRef.child(ride.postedBy).child("ridePoints").get()
+                            .addOnSuccessListener(driverSnap -> {
+                                // getValue(Integer.class) returns null when the child is missing;
+                                // unboxing null would throw a NullPointerException, so default to 0.
+                                Integer riderPointsVal = riderSnap.getValue(Integer.class);
+                                Integer driverPointsVal = driverSnap.getValue(Integer.class);
+                                int riderPoints = riderPointsVal != null ? riderPointsVal : 0;
+                                int driverPoints = driverPointsVal != null ? driverPointsVal : 0;
 
-                int cost = ride.points;
+                                int cost = ride.points;
 
-                usersRef.child(ride.acceptedBy).child("ridePoints").setValue(riderPoints - cost);
-                usersRef.child(ride.postedBy).child("ridePoints").setValue(driverPoints + cost);
+                                usersRef.child(ride.acceptedBy).child("ridePoints").setValue(riderPoints - cost);
+                                usersRef.child(ride.postedBy).child("ridePoints").setValue(driverPoints + cost);
 
-                // Set ride to completed
-                FirebaseDatabase.getInstance().getReference("rides")
-                        .child(ride.getRid())
-                        .child("status")
-                        .setValue("completed");
+                                // Set ride to completed
+                                FirebaseDatabase.getInstance().getReference("rides")
+                                        .child(ride.getRid())
+                                        .child("status")
+                                        .setValue("completed");
 
-                Toast.makeText(activity, "Ride completed!", Toast.LENGTH_SHORT).show();
-            });
-        });
+                                Toast.makeText(activity, "Ride completed!", Toast.LENGTH_SHORT).show();
+                            })
+                            .addOnFailureListener(e -> {
+                                Log.e("DawgPool", "finalizeRide: failed to load driver points", e);
+                                Toast.makeText(activity, "Could not complete ride.", Toast.LENGTH_SHORT).show();
+                            });
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("DawgPool", "finalizeRide: failed to load rider points", e);
+                    Toast.makeText(activity, "Could not complete ride.", Toast.LENGTH_SHORT).show();
+                });
     }
 
     /**
