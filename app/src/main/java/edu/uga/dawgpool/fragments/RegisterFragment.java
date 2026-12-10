@@ -84,9 +84,10 @@ public class RegisterFragment extends Fragment {
 
                             Toast.makeText(getContext(), "Account created successfully.", Toast.LENGTH_SHORT).show();
 
-                            // Navigate to login
+                            // createUserWithEmailAndPassword already signs the user in, so go
+                            // straight to the dashboard instead of forcing them to log in again.
                             requireActivity().getSupportFragmentManager().beginTransaction()
-                                    .replace(R.id.fragment_container, new LoginFragment())
+                                    .replace(R.id.fragment_container, new DashboardFragment())
                                     .commit();
                         } else {
                             Exception e = task.getException();
